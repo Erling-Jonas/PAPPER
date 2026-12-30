@@ -66,7 +66,10 @@ label{display:block;margin:0 0 12px}
 #rank b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 #rank span{font-variant-numeric:tabular-nums}
 #mini{left:calc(10px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom));width:104px;height:104px}
-#feed{left:calc(12px + env(safe-area-inset-left));top:calc(92px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:4px;align-items:flex-start;max-width:min(300px,52vw)}
+#music{position:absolute;z-index:7;left:calc(12px + env(safe-area-inset-left));top:calc(92px + env(safe-area-inset-top));width:44px;height:44px;padding:0;font-size:1.25rem;box-shadow:0 3px 0 #0005}
+#music.no{background:#c9c2b2;border-color:#8d8778}
+#music.no::after{content:"";position:absolute;left:4px;right:4px;top:18px;height:4px;border-radius:2px;background:var(--red);rotate:-45deg}
+#feed{left:calc(64px + env(safe-area-inset-left));top:calc(92px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:4px;align-items:flex-start;max-width:min(300px,calc(100vw - 210px))}
 #feed div{background:#23312fd9;color:#fff;border-radius:8px;padding:2px 9px;font-size:.88rem;overflow-wrap:anywhere;animation:in .2s}
 @keyframes in{from{opacity:0;translate:-12px 0}}
 #big{left:0;right:0;top:24%;text-align:center;color:#fff;font-weight:800;font-size:clamp(1.6rem,7vmin,3.2rem);line-height:1.05;-webkit-text-stroke:.18em #23312f;paint-order:stroke fill;padding:0 14px}
@@ -146,7 +149,7 @@ button.alert{background:var(--gold)!important}
 #rules p{margin:6px 0;font-size:.93rem}
 summary{cursor:pointer;margin-top:10px}
 @media (max-width:520px){#rank{width:134px}#rank div{font-size:.82rem;padding:1px 7px}#pct{font-size:2rem}#clock{font-size:1.2rem;padding:2px 10px}#mini{width:88px;height:88px}}
-@media (max-height:460px){#pct{font-size:1.9rem}#feed{top:calc(80px + env(safe-area-inset-top))}#mini{width:84px;height:84px}#rank div{font-size:.8rem;padding:0 8px}}
+@media (max-height:460px){#pct{font-size:1.9rem}#feed,#music{top:calc(80px + env(safe-area-inset-top))}#mini{width:84px;height:84px}#rank div{font-size:.8rem;padding:0 8px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition:none!important}}
 </style>
 </head>
@@ -183,6 +186,7 @@ summary{cursor:pointer;margin-top:10px}
   <div id="clock" class="hud" hidden></div>
   <div id="rank" class="hud"></div>
   <div id="feed" class="hud" aria-live="polite"></div>
+  <button id="music" hidden>🎵</button>
   <canvas id="mini" class="hud"></canvas>
   <div id="big" class="hud" role="status"></div>
 
@@ -190,11 +194,11 @@ summary{cursor:pointer;margin-top:10px}
     <h2 id="lobbyTitle"></h2>
     <div>
       <div>Mapa</div><div id="oShape" class="chips"></div>
-      <div>Modo</div><div id="oMode" class="chips"></div>
+      <div>Regras</div><div id="oMode" class="chips" style="margin-bottom:4px"></div><p class="muted" id="modeHint" style="margin-bottom:14px"></p>
       <div id="livesBox"><div>Vidas extras que cada um pode guardar</div><div id="oLives" class="chips"></div></div>
       <div id="secsLabel"></div><div id="oSecs" class="chips"></div>
       <div>Robôs</div><div id="oLevel" class="chips"></div>
-      <div>Quem corta o rastro</div><div id="oSteal" class="chips"></div>
+      <div id="stealBox"><div>Quem corta o rastro</div><div id="oSteal" class="chips"></div></div>
       <div>Orbes de tinta</div><div id="oOrbs" class="chips"></div>
       <div>Poderes dos bichos</div><div id="oPowers" class="chips"></div>
     </div>
@@ -232,17 +236,20 @@ summary{cursor:pointer;margin-top:10px}
       <label id="volumeBox" style="margin:6px 0 0">Volume das vozes <input type="range" id="volume" min="0" max="100" step="5"></label>
       <div class="muted" id="volumeNote" hidden>Neste aparelho, ajuste o volume pelos botões do celular.</div>
       <div class="grid2"><button id="deaf"></button><button id="leave">Sair da voz</button></div></div>
-    <div class="grid2"><button id="mute"></button><button id="full">Tela cheia</button><button id="copy" class="net">Copiar convite</button><button id="quit" class="danger" hidden>Abandonar partida</button><button id="stop" class="danger">Encerrar partida</button></div>
+    <div class="grid2"><button id="mute"></button><button id="music2"></button><button id="full">Tela cheia</button><button id="copy" class="net">Copiar convite</button><button id="quit" class="danger" hidden>Abandonar partida</button><button id="stop" class="danger">Encerrar partida</button></div>
+    <label style="margin:9px 0 0">Volume da música <input type="range" id="musicVol" min="0" max="100" step="5"></label>
     <div id="playerList"></div>
     <details><summary>Como jogar</summary><div id="rules">
       <p><b>Mover:</b> no celular, arraste o dedo em qualquer lugar. No computador, aponte com o mouse ou use as setas / WASD.</p>
       <p><b>Conquistar:</b> saia do seu papel, dê a volta e retorne. Tudo que ficou dentro vira seu, até o que era dos outros.</p>
-      <p><b>Cortar:</b> passe por cima do rastro de alguém para eliminar. Encostar no próprio rastro também elimina.</p>
+      <p><b>Cortar:</b> passe por cima do rastro de alguém para eliminar e ficar com o território dele. Numa batida de frente fora de casa, os dois caem; quem está no próprio território não morre. O seu próprio rastro não elimina você: pode cruzar à vontade.</p>
       <p><b>Perder pedaço:</b> se um rival dividir o seu território, você fica só com a parte em que está, ou com a maior.</p>
       <p><b>Velocidade na borda:</b> deslize encostado na borda do mapa e você acelera até 65% a mais. Ao sair dela, dispara e perde a velocidade aos poucos.</p>
       <p><b>Poder:</b> toque no botão redondo, clique com o mouse ou aperte Espaço. Depois espere recarregar.</p>
+      <p><b>Paper.io 2:</b> quem morre perde o território e volta em 4 segundos. Se tomarem todo o seu território, você também morre.</p>
       <p><b>Último de pé:</b> quem morre sem vida extra está eliminado. Pegue os corações no meio do mapa para ganhar outra chance.</p>
       <p><b>Orbe:</b> encoste nele ou cerque-o para espalhar a sua cor em volta.</p>
+      <p><b>Música:</b> o botão 🎵 no canto liga e desliga. Ela abaixa sozinha quando alguém fala na voz.</p>
       <p><b>Teclas:</b> M liga e desliga o microfone, Enter abre o chat, 1 a 0 mandam reações.</p>
     </div></details>
   </div>
@@ -256,7 +263,7 @@ summary{cursor:pointer;margin-top:10px}
 /* ===== motor do jogo: território em polígonos, tudo decidido no aparelho do anfitrião ===== */
 const CL = ClipperLib, S = 1000, HZ = 60, DT = 1 / HZ;
 const CFG = {speed: 10, turn: 8, startR: 3, startPts: 50, respawn: 4, shield: 1.05, countdown: 4, spawnGap: 15, // valores do modo multijogador original
-  trail: .6, hit: .42, selfSkip: 2.8, killSpeed: .05, killMax: .25, head: .5, orbR: 1.1, orbGrow: 5.5, orbPulses: 4, orbEvery: .4, orbBack: 14};
+  trail: .6, hit: .42, killSpeed: .05, killMax: .25, head: .5, orbR: 1.1, orbGrow: 5.5, orbPulses: 4, orbEvery: .4, orbBack: 14};
 const SHAPES = [["circle","⚪","Círculo"],["diamond","🔶","Losango"],["capsule","💊","Cápsula"],["hourglass","⏳","Ampulheta"],["triangle","🔺","Triângulo"],["star","⭐","Estrela"],["hex","🛑","Hexágono"],["flower","🌼","Flor"],["cross","➕","Cruz"],["heart","❤️","Coração"]];
 const drawShape = () => Math.random() < .4 ? "m" + (1 + Math.random() * 1e6 | 0) : SHAPES[Math.random() * SHAPES.length | 0][0]; // "m123": mapa inventado na hora a partir do número
 const rnd = n => Math.random() * n;
@@ -507,10 +514,8 @@ function step(g){
     if (g.tick < q.shell || g.tick < q.chain) return; // casco e corrente protegem
     const T = q.trail, n = T.length;
     g.p.forEach((p, k) => {
-      if (!p.alive || (k !== v && g.tick < p.shield)) return;
-      let to = n; // último trecho: do último ponto até a cabeça
-      if (k === v) { let skip = Math.hypot(T[n-1][0] - q.x, T[n-1][1] - q.y); to = n - 1; while (to > 0 && skip < CFG.selfSkip) { skip += Math.hypot(T[to][0] - T[to-1][0], T[to][1] - T[to-1][1]); to--; } }
-      const lim = k === v ? .3 : CFG.hit;
+      if (k === v || !p.alive || g.tick < p.shield) return; // o próprio rastro não elimina
+      const to = n, lim = CFG.hit; // até a cabeça, que é o último trecho
       for (let s = 1; s <= to; s++) {
         const a = T[s-1], b = s < n ? T[s] : [q.x, q.y];
         if (Math.abs(a[0] - p.x) > 1.5 || Math.abs(a[1] - p.y) > 1.5) continue;
@@ -528,7 +533,7 @@ function step(g){
     else if (o.on) { const i = g.p.findIndex(p => p.alive && Math.hypot(p.x - o.x, p.y - o.y) < CFG.orbR); if (i >= 0) pump(g, o, i); }
     else if (g.tick >= o.at) { for (let k = 0; k < 12; k++) { [o.x, o.y] = randomSpot(g, 3); if (!g.p.some(p => inside(o.x, o.y, p.zone))) break; } o.on = true; g.ev.push({e: "orbnew", x: o.x, y: o.y}); }
   }
-  if (g.o.survive) survival(g);
+  if (g.o.survive) survival(g); else if (g.p.some(p => p.alive && p.area > .99)) g.over = true; // mapa inteiro: vitória na hora
   let c = -1; g.p.forEach((p, i) => { if (p.alive && p.area > (c < 0 ? 0 : g.p[c].area)) c = i; }); g.crown = c;
 }
 const ranking = g => g.p.map((p, i) => i).sort((a, b) => (g.o.survive ? g.p[a].out - g.p[b].out || g.p[b].outAt - g.p[a].outAt : 0) || g.p[b].area - g.p[a].area || g.p[b].kills - g.p[a].kills || g.p[a].deaths - g.p[b].deaths);
@@ -648,8 +653,8 @@ function botThink(g, i){
   }
   if (g.o.powers && g.tick >= p.cd && rnd(1) < .15 + b.lvl * .2) p.hit = botPower(g, i, out, home, goal);
   const a0 = Math.atan2(goal[1] - p.y, goal[0] - p.x) + (rnd(2) - 1) * L.noise;
-  const free = a => { // olha à frente para não bater no próprio rastro
-    if (!out) return true; const T = p.trail; let lim = T.length - 1, sk = 0; while (lim > 0 && sk < CFG.selfSkip) { sk += .2; lim--; }
+  const free = a => { // evita andar em círculos por cima do próprio rastro
+    if (!out) return true; const T = p.trail; let lim = T.length - 1, sk = 0; while (lim > 0 && sk < 2.8) { sk += .2; lim--; }
     for (let d = .6; d <= 2.6; d += .5) { const x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d; for (let s = 0; s < lim; s++) if (Math.abs(T[s][0] - x) < .75 && Math.abs(T[s][1] - y) < .75) return false; } return true; };
   p.want = a0; for (const d of [0, .45, -.45, .9, -.9, 1.4, -1.4, 2, -2, 2.7, -2.7]) if (free(a0 + d)) { p.want = a0 + d; break; }
 }
@@ -663,7 +668,7 @@ const COLORS = [["#e2502f","#a83417","Tomate"],["#2f7fd8","#1b56a0","Azul"],["#2
 const BOTS = ["Tesourinha","Cola Quente","Origami","Estilete","Papelão","Durex","Confete","Grampo","Régua","Celofane"];
 const okIdx = (v, l) => Number.isInteger(v) && v >= 0 && v < l.length ? v : 0;
 const store = { get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch {} } };
-const VERSION = 3; // muda quando as regras mudam: todos precisam da mesma
+const VERSION = 4; // muda quando as regras mudam: todos precisam da mesma
 const PREFIX = "territorio-amigos-v1-", MAX = 8;
 let peer, isHost = false, isLocal = false, G = null, V = null, hostConn = null, fastConn = null, room = "", kicked = false, retry = 0;
 const conns = new Map(), fasts = new Map();
@@ -691,7 +696,7 @@ function enterTable(){ $("home").hidden = true; $("game").hidden = false; keepAw
 function leaveTable(){ $("game").hidden = true; $("home").hidden = false; V = null; W = null; closePanels(); }
 
 /* ---------- anfitrião ---------- */
-const freshOpts = () => { try { const o = JSON.parse(store.get("terr-opts")); if (o && typeof o.secs === "number" && LEVELS[o.level]) return {powers: true, survive: true, maxLives: 2, ...o}; } catch {} return {pick: "sorteio", secs: 180, level: 1, steal: true, orbs: true, powers: true, survive: true, maxLives: 2}; };
+const freshOpts = () => { try { const o = JSON.parse(store.get("terr-opts2")); if (o && typeof o.secs === "number" && LEVELS[o.level]) return {powers: true, survive: false, maxLives: 2, ...o}; } catch {} return {pick: "sorteio", secs: 180, level: 1, steal: true, orbs: true, powers: true, survive: false, maxLives: 2}; };
 const newGame = () => ({phase: "lobby", players: [], opts: freshOpts(), match: 0, result: null, banned: [], endTick: 0, shape: "circle", R: 30});
 function freeColor(want){ const used = G.players.map(p => p.col); if (!used.includes(want)) return want; return COLORS.map((_, i) => i).filter(i => !used.includes(i))[0] ?? 0; }
 function freeName(name){ let u = name, n = 2; while (G.players.some(p => p.name === u)) u = name.slice(0, 12) + " " + n++; return u; }
@@ -701,7 +706,7 @@ let M = null, sent = [], lastTickAt = 0;
 function startMatch(){
   G.players = G.players.filter(p => !p.gone && (p.online || p.bot));
   G.players.forEach(p => { p.av = p.nextAv ?? p.av; delete p.nextAv; }); G.shape = G.opts.pick === "sorteio" ? drawShape() : G.opts.pick; G.match++; G.result = null; G.phase = "play";
-  M = newMatch(G.players.length, {...G.opts, shape: G.shape}); G.endTick = M.end; G.R = M.ar.R;
+  M = newMatch(G.players.length, {...G.opts, steal: G.opts.steal || !G.opts.survive, shape: G.shape}); G.endTick = M.end; G.R = M.ar.R;
   G.players.forEach((p, i) => join1(M, i, p.bot, p.av)); sent = []; acc = 0; lastTickAt = performance.now();
   sync(); drain(true);
 }
@@ -887,7 +892,7 @@ function happen(e){
   if (e.e === "cap") { if (W.z[e.p]) W.z[e.p].flash = now; if (mine && e.d > .0015) { W.fx.push({k: "txt", x: e.x, y: e.y - 1.4, t: now, d: 1100, text: `+${pct(e.d)}`}); play(SOUNDS.cap, Math.min(1, e.d * 12)); buzz(e.d > .03 ? 30 : 12); } }
   else if (e.e === "die") {
     for (let k = 0; k < 26; k++) { const a = rnd(6.28), v = 3 + rnd(9); W.fx.push({k: "bit", x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: rnd(6), c: colorOf(e.p)[k % 2], t: now, d: 600 + rnd(500), s: .2 + rnd(.35)}); }
-    toast(e.k === e.p ? `${emojiOf(e.p)} ${nameOf(e.p)} ${V.players[e.p]?.online || V.players[e.p]?.bot ? "se enrolou" : "saiu"}` : `${emojiOf(e.k)} ${nameOf(e.k)} ✂️ ${emojiOf(e.p)} ${nameOf(e.p)}`);
+    toast(e.k === e.p ? `${emojiOf(e.p)} ${nameOf(e.p)} saiu` : `${emojiOf(e.k)} ${nameOf(e.k)} ✂️ ${emojiOf(e.p)} ${nameOf(e.p)}`);
     if (e.out) toast(`☠️ ${nameOf(e.p)} foi eliminado`); if (mine) { W.lives = e.l; if (e.out) { W.out = true; spec = {i: e.k === e.p ? -1 : e.k, map: false}; setTimeout(() => { if (W?.out && V?.phase === "play") finale("out"); }, 700); } W.killer = e.k; play(SOUNDS.die); buzz([80, 50, 160]); W.shake = now; } else if (e.k === V.me) { play(SOUNDS.kill); buzz(60); W.fx.push({k: "txt", x: e.x, y: e.y - 1.4, t: now, d: 1300, text: "✂️ Cortou!"}); } else if (near) play(SOUNDS.far);
   }
   else if (e.e === "chunk") { const l = unpack(e.z); W.fx.push({k: "fall", p: path2d(l), c: colorOf(e.p), t: now, d: 700}); }
@@ -980,7 +985,7 @@ function finale(kind){
   const f = $("finale"), w = V.result?.[0]?.i ?? -1, me = V.me, r = V.result?.findIndex(x => x.i === me), win = kind === "win", hero = kind === "other" ? w : me; if (!V.players[hero]) return;
   closePanels(); f.className = kind; f.hidden = false; void f.offsetWidth;
   $("fTitle").textContent = win ? "VITÓRIA!" : kind === "out" ? "ELIMINADO" : kind === "lose" ? "DERROTA" : `${nameOf(w)} VENCEU!`;
-  $("fSub").textContent = win ? V.opts.survive ? W.st.filter(s => !s[5]).length > 1 ? "O tempo acabou e o maior território é seu" : "Você foi o último de pé" : `O maior território é seu: ${pct(V.result[0].area)}` : kind === "out" ? W.killer >= 0 && W.killer !== me ? `${nameOf(W.killer)} ${AVATARS[V.players[W.killer].av][0]} acabou com a sua última vida` : "Acabaram as suas vidas" : kind === "lose" ? `${nameOf(w)} ${AVATARS[V.players[w].av][0]} venceu. Você ficou em ${r + 1}º` : V.opts.survive && W.st.filter(s => !s[5]).length < 2 ? "Foi o último de pé" : "Ficou com o maior território";
+  $("fSub").textContent = win ? V.opts.survive ? W.st.filter(s => !s[5]).length > 1 ? "O tempo acabou e o maior território é seu" : "Você foi o último de pé" : `O maior território é seu: ${pct(V.result[0].area)}` : kind === "out" ? W.killer >= 0 && W.killer !== me ? `${nameOf(W.killer)} ${AVATARS[V.players[W.killer].av][0]} acabou com a sua última vida` : "Você ficou fora do jogo" : kind === "lose" ? `${nameOf(w)} ${AVATARS[V.players[w].av][0]} venceu. Você ficou em ${r + 1}º` : V.opts.survive && W.st.filter(s => !s[5]).length < 2 ? "Foi o último de pé" : "Ficou com o maior território";
   const [c, d] = colorOf(hero), box = $("fHero"); f.style.setProperty("--c", c); f.style.setProperty("--d", d); box.replaceChildren(...(win || kind === "other" ? [el("div", "tile", emojiOf(hero)), el("div", "crown", "👑")] : [el("div", "tile half l", emojiOf(hero)), el("div", "tile half r", emojiOf(hero)), el("i", "tear"), el("i", "tear b")]));
   $("fBits").replaceChildren(...Array.from({length: win ? 90 : kind === "other" ? 45 : 26}, (_, k) => { const b = el("i"); const col = win || kind === "other" ? COLORS[k % COLORS.length][0] : [c, d, "#7d8a86"][k % 3]; b.style.cssText = `left:${rnd(100)}%;background:${col};width:${8 + rnd(10)}px;height:${10 + rnd(14)}px;animation-duration:${1.8 + rnd(2.2)}s;animation-delay:${-rnd(win ? 3 : 1)}s;--r:${rnd(900) - 450}deg;--x:${rnd(120) - 60}px`; return b; }));
   play(win ? SOUNDS.win : kind === "other" ? SOUNDS.over : SOUNDS.lose); if (win) buzz([60, 60, 60, 60, 200]);
@@ -1127,13 +1132,13 @@ function paintHud(){
 }
 const tickNow = () => isHost ? M?.tick || 0 : W?.est || 0; let lastBeep = "";
 function paintClock(){
-  const on = V.phase === "play"; $("clock").hidden = !on; for (const k of ["mine","rank","mini"]) $(k).hidden = V.phase !== "play" || (resting && amOut()); $("mine").hidden ||= amOut(); $("quit").hidden = V.phase !== "play" || amOut(); const big = $("big"); if (!on) { big.textContent = ""; return; }
+  const on = V.phase === "play"; $("clock").hidden = !on; for (const k of ["mine","rank","mini"]) $(k).hidden = V.phase !== "play" || (resting && amOut()); $("mine").hidden ||= amOut(); $("music").hidden = V.phase !== "play" || (resting && amOut()); $("quit").hidden = V.phase !== "play" || amOut(); const big = $("big"); if (!on) { big.textContent = ""; return; }
   const t = tickNow(), start = Math.ceil(CFG.countdown - t / HZ), left = Math.max(0, Math.ceil((V.endTick - t) / HZ)), secs = Math.min(left, V.opts.secs);
   $("clock").textContent = `${secs / 60 | 0}:${String(secs % 60).padStart(2, "0")}`; $("clock").classList.toggle("late", left <= 15);
   const beep = start > 0 ? "s" + start : left <= 5 ? "e" + left : ""; if (beep && beep !== lastBeep) play(SOUNDS.tick); if (beep !== lastBeep && lastBeep === "s1") play(SOUNDS.go); lastBeep = beep;
   big.className = "hud" + (start > 0 ? " count" : ""); let txt = "", small = "";
   if (start > 0) txt = Math.min(CFG.countdown, start);
-  else if (!amOut()) { const dead = isHost ? M && !M.p[V.me]?.alive : !W.me && W.snaps.length; if (dead) { const back = Math.max(0, Math.ceil(((W.st[V.me]?.[3] || 0) - t) / HZ)); txt = W.killer === V.me || W.killer < 0 ? "Você se enrolou no próprio rastro" : `${nameOf(W.killer)} cortou você`; small = (V.opts.survive ? `Usou uma vida extra (sobram ${W.lives || 0}). ` : "") + (back > 0 && back <= 5 ? `Voltando em ${back}…` : "Voltando…"); } }
+  else if (!amOut()) { const dead = isHost ? M && !M.p[V.me]?.alive : !W.me && W.snaps.length; if (dead) { const back = Math.max(0, Math.ceil(((W.st[V.me]?.[3] || 0) - t) / HZ)); txt = W.killer === V.me || W.killer < 0 ? "Você ficou fora do jogo" : `${nameOf(W.killer)} cortou você`; small = (V.opts.survive ? `Usou uma vida extra (sobram ${W.lives || 0}). ` : "") + (back > 0 && back <= 5 ? `Voltando em ${back}…` : "Voltando…"); } }
   if (big.dataset.k !== txt + small) { big.dataset.k = txt + small; big.replaceChildren(String(txt)); if (small) big.append(el("small", "", small)); }
 }
 function toast(t){ const f = $("feed"), d = el("div", "", t); f.append(d); while (f.children.length > 4) f.firstChild.remove(); setTimeout(() => d.remove(), 4200); }
@@ -1145,20 +1150,20 @@ function receive(v){
   if (v.phase !== "lobby" && (!W || W.match !== v.match)) { W = newWorld(); held = null; lastBeep = ""; resting = false; spec = {i: -1, map: false}; closeFinale(); $("feed").replaceChildren(); if (was) closePanels(); }
   if (v.phase === "lobby") { W = null; closeFinale(); }
   if (v.phase === "end" && was?.phase === "play" && v.result.length) { const mine = v.result.find(x => x.i === v.me); finale(v.result[0].i === v.me ? "win" : !mine || mine.late || amOutEnd() ? "other" : "lose"); }
-  $("lobby").hidden = v.phase !== "lobby"; $("end").hidden = v.phase !== "end" || !$("finale").hidden; paintSpec(); if (v.phase === "lobby") paintLobby(); if (v.phase === "end") paintEnd(); if (W) paintClock(); else for (const k of ["clock","mine","rank","mini","power"]) $(k).hidden = true; if (!W) $("big").textContent = "";
+  $("lobby").hidden = v.phase !== "lobby"; $("end").hidden = v.phase !== "end" || !$("finale").hidden; paintSpec(); if (v.phase === "lobby") paintLobby(); if (v.phase === "end") paintEnd(); if (W) paintClock(); else for (const k of ["clock","mine","rank","mini","power","music"]) $(k).hidden = true; if (!W) $("big").textContent = "";
   $("stop").hidden = !isHost; $("stop").textContent = v.phase === "play" ? "Encerrar partida" : "Fechar mesa";
   $("playerList").replaceChildren(...v.players.flatMap((p, i) => { if (p.gone) return []; let b = null; if (isHost && i) { b = el("button", "danger", "Tirar"); b.onclick = () => expel(i); } const vo = v.voice.find(q => q.seat === i); return [who(i, [p.bot ? "robô" : p.online ? "" : "fora do ar", vo ? vo.open ? "🎙️ microfone aberto" : "🎧 só ouvindo" : "", p.wins ? `${p.wins} vitória${p.wins > 1 ? "s" : ""}` : ""].filter(Boolean).join(" · "), b)]; }));
   connectVoice(); paintVoice();
 }
 function paintLobby(){
-  const o = V.opts, set = (k, v) => { G.opts[k] = v; store.set("terr-opts", JSON.stringify(G.opts)); sync(); }, L = !isHost;
+  const o = V.opts, set = (k, v) => { G.opts[k] = v; store.set("terr-opts2", JSON.stringify(G.opts)); sync(); }, L = !isHost;
   $("lobbyTitle").textContent = isLocal ? "Treino contra robôs" : `Mesa ${room}`;
   const maps = [["sorteio","🎲","Sorteado"], ...SHAPES]; choices($("oShape"), maps.map(([, e, n]) => ({text: `${e} ${n}`})), maps.findIndex(m => m[0] === o.pick), i => set("pick", maps[i][0]), L);
   choices($("oSecs"), TIMES.map(t => ({text: t / 60 + " min"})), TIMES.indexOf(o.secs), i => set("secs", TIMES[i]), L); choices($("oLevel"), LV.map(text => ({text})), o.level, i => set("level", i), L);
   choices($("oSteal"), [{text: "Fica com o território"}, {text: "Só elimina"}], o.steal ? 0 : 1, i => set("steal", !i), L); choices($("oOrbs"), [{text: "Ligados"}, {text: "Desligados"}], o.orbs ? 0 : 1, i => set("orbs", !i), L);
   choices($("oPowers"), [{text: "Ligados"}, {text: "Desligados"}], o.powers ? 0 : 1, i => set("powers", !i), L);
   animals($("lobbyPicker"), $("lobbyPower"), V.players[V.me].av, pickAnimal);
-  choices($("oMode"), [{text: "🏆 Último de pé"}, {text: "⏱️ Por tempo"}], o.survive ? 0 : 1, i => set("survive", !i), L); choices($("oLives"), [1, 2, 3].map(n => ({text: `Até ${n}`})), o.maxLives - 1, i => set("maxLives", i + 1), L); $("livesBox").hidden = !o.survive; $("secsLabel").textContent = o.survive ? "Tempo máximo" : "Tempo de partida";
+  choices($("oMode"), [{text: "📜 Paper.io 2"}, {text: "🏆 Último de pé"}], o.survive ? 1 : 0, i => set("survive", !!i), L); $("modeHint").textContent = o.survive ? "Uma vida só, mais os corações que você pegar. Vence quem sobrar." : "Morreu, volta em 4 segundos. Vence quem tiver o maior território no fim do tempo, ou na hora quem pintar o mapa inteiro."; $("stealBox").hidden = !o.survive; choices($("oLives"), [1, 2, 3].map(n => ({text: `Até ${n}`})), o.maxLives - 1, i => set("maxLives", i + 1), L); $("livesBox").hidden = !o.survive; $("secsLabel").textContent = o.survive ? "Tempo máximo" : "Tempo de partida";
   $("seatTitle").textContent = `Jogadores (${V.players.length} de ${MAX})`;
   $("seats").replaceChildren(...V.players.map((p, i) => { let b = null; if (isHost && i) { b = el("button", "", "✕"); b.setAttribute("aria-label", "Tirar " + p.name); b.onclick = () => expel(i); } const vo = V.voice.some(q => q.seat === i); return who(i, [o.powers ? `${POWERS[p.av][0]} ${POWERS[p.av][1]}` : "", p.bot ? "robô" : p.online ? "" : "fora do ar", vo ? "🎧 na voz" : "", p.wins ? `🏆 ${p.wins}` : ""].filter(Boolean).join(" · "), b); }));
   $("go").hidden = $("addBot").hidden = L; $("addBot").disabled = V.players.length >= MAX; $("invite").hidden = isLocal;
@@ -1206,6 +1211,39 @@ const SOUNDS = {
 function play(s, ...a){ if (ac && !muted && ac.state === "running") s(...a); }
 function muteLabel(){ $("mute").textContent = muted ? "🔇 Sons desligados" : "🔊 Sons ligados"; } $("mute").onclick = () => { muted = !muted; store.set("mudo", muted ? "1" : "0"); muteLabel(); }; muteLabel();
 const phone = matchMedia("(pointer:coarse)").matches, buzz = p => { try { if (phone) navigator.vibrate?.(p); } catch {} };
+
+/* ---------- música de fundo: composta aqui e tocada pelo navegador, sem arquivo ---------- */
+let musicOn = store.get("terr-musica") !== "0", musicVol = Number(store.get("terr-musica-vol") ?? 60), mg = null, mStep = 0, mNext = 0, hiss = null;
+const CHORDS = [[45, [57,60,64]], [41, [57,60,65]], [48, [55,60,64]], [43, [55,59,62]], [45, [57,60,64]], [41, [57,60,65]], [38, [57,62,65]], [40, [56,59,64]]]; // baixo e acorde de cada compasso
+const TUNES = [ // melodia em colcheias, um compasso por linha; 0 é pausa
+  [[76,0,0,74,72,0,69,0],[72,0,0,69,65,0,0,0],[67,0,72,0,76,0,74,72],[74,0,0,71,67,0,0,0],[76,0,0,77,76,0,72,0],[69,0,72,0,77,0,76,0],[74,0,77,0,74,0,69,0],[71,0,68,0,71,0,74,0]],
+  [[81,0,79,76,0,0,76,79],[77,0,76,72,0,0,0,0],[79,0,76,72,0,0,72,76],[74,0,71,74,0,0,0,0],[81,0,79,76,0,0,72,76],[77,0,81,0,77,0,72,0],[74,0,77,81,0,0,77,0],[76,0,74,0,71,0,68,0]]];
+const hz = n => 440 * 2 ** ((n - 69) / 12);
+function mNote(t, n, d, type, vol, cut){ const o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter(); o.type = type; o.frequency.value = hz(n); f.type = "lowpass"; f.frequency.setValueAtTime(cut, t); f.frequency.exponentialRampToValueAtTime(Math.max(200, cut / 3), t + d); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(f).connect(g).connect(mg); o.start(t); o.stop(t + d + .02); }
+function mKick(t){ const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + .12); g.gain.setValueAtTime(.5, t); g.gain.exponentialRampToValueAtTime(.0001, t + .2); o.connect(g).connect(mg); o.start(t); o.stop(t + .22); }
+function mHiss(t, d, freq, vol){ if (!hiss) { hiss = ac.createBuffer(1, ac.sampleRate / 2, ac.sampleRate); const a = hiss.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; } const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = hiss; f.type = "highpass"; f.frequency.value = freq; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(f).connect(g).connect(mg); s.start(t, rnd(.2), d + .02); }
+function mPlay(s, t, len){ // uma semicolcheia
+  const bar = s >> 4, k = s & 15, part = (bar >> 3) % 4, [low, ch] = CHORDS[bar % 8], drums = part > 0, tune = part === 1 ? 0 : part === 3 ? 1 : -1; // partes: calma, tema 1, só ritmo, tema 2
+  if ([0,3,6,8,11,14].includes(k)) mNote(t, k === 6 || k === 14 ? low + 12 : low, len * 2.2, "triangle", .3, 900);
+  if (k % 2 === 0) mNote(t, ch[[0,1,2,1,0,2,1,2][k >> 1]] + (part === 2 && k % 4 === 2 ? 12 : 0), len * 2.5, "square", .045, 2200);
+  if (tune >= 0 && k % 2 === 0) { const n = TUNES[tune][bar % 8][k >> 1]; if (n) mNote(t, n, len * 3.6, "triangle", .17, 4200); }
+  if (k % 8 === 0 || (drums && k === 10)) mKick(t);
+  if (drums && k % 8 === 4) mHiss(t, .13, 1800, .11);
+  if (k % 4 === 2 || (drums && k % 2)) mHiss(t, .035, 7000, k % 4 === 2 ? .06 : .025);
+}
+function musicLoop(){
+  if (!ac || ac.state !== "running") return;
+  if (!mg) { mg = ac.createGain(); mg.gain.value = 0; mg.connect(ac.destination); }
+  const on = musicOn && V?.phase === "play" && !document.hidden, loud = [...talking.values()].some(v => v > .12); // abaixa sozinha quando alguém fala
+  mg.gain.setTargetAtTime(on ? (musicVol / 100) ** 1.5 * .8 * (loud ? .35 : 1) : 0, ac.currentTime, on ? loud ? .08 : .5 : .15);
+  if (!on) { mNext = 0; if (V?.phase !== "play") mStep = 0; return; }
+  if (mNext < ac.currentTime) mNext = ac.currentTime + .06;
+  while (mNext < ac.currentTime + .35) { const last = (V.endTick - tickNow()) / HZ < 30, len = 60 / (last ? 134 : 116) / 4; mPlay(mStep++, mNext, len); mNext += len; } // acelera nos 30 segundos finais
+}
+setInterval(musicLoop, 100);
+function paintMusic(){ for (const id of ["music", "music2"]) { const b = $(id); b.classList.toggle("no", !musicOn); b.setAttribute("aria-pressed", musicOn); b.title = musicOn ? "Desligar música" : "Ligar música"; } $("music").setAttribute("aria-label", $("music").title); $("music2").textContent = musicOn ? "🎵 Música ligada" : "🎵 Música desligada"; }
+$("music").onclick = $("music2").onclick = e => { musicOn = !musicOn; store.set("terr-musica", musicOn ? "1" : "0"); paintMusic(); musicLoop(); e.currentTarget.blur(); };
+$("musicVol").value = musicVol; $("musicVol").oninput = e => { musicVol = +e.target.value; store.set("terr-musica-vol", musicVol); }; paintMusic();
 
 /* ---------- chat e reações ---------- */
 const REACTIONS = ["😂","😡","😭","😎","👏","🐔","🦆","🤡","🔥","👎"], PHRASES = ["Vem pegar! 😏","Olha o rastro! ✂️","Socorro! 😱","Trégua? 🤝","Correu, hein? 🐔","Isso é meu!","Boa! 👏","Revanche! 👊"];
